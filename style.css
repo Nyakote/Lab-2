@@ -1,0 +1,13 @@
+
+    body { background: #101522; }
+    ion-content { --background: #101522; }
+    ion-toolbar { --background: #182238; --color: white; }
+    ion-card { margin: 10px 0; height: 100%; cursor: pointer; }
+    ion-card img { width: 100%; height: 160px; object-fit: cover; }
+    ion-card-title { font-size: 1.15rem; }
+    .intro { color: #d8deeb; padding: 8px 4px; }
+    .planet-image { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; }
+    .detail-text { color: var(--ion-color-medium); line-height: 1.6; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .hidden { display: none !important; }
+    ion-accordion { margin: 8px 0; }
