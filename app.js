@@ -1,4 +1,6 @@
 
+
+
 const defaultPlanets  = [
   {
     name: 'Меркурій',
@@ -46,7 +48,10 @@ const defaultPlanets  = [
 
 let planets = JSON.parse(localStorage.getItem('planets')) || [];
 let apiPlanets = [];
-let displayedPlanets = [...defaultPlanets, ...planets];
+
+let displayedPlanets = [...planets];
+
+const API_URL = '/api/planets';
 
 function renderPlanets() {
     const grid = document.getElementById('planetGrid');
@@ -94,10 +99,11 @@ closeButton.addEventListener('click', () => {
 });
 
 async function fetchPlanetDetails(id) {
-    const url = `https://university-api-alpha.vercel.app/api/planets/${id}`;
-
     try {
-        const response = await fetch(url);
+        planetLoader.message = 'Завантаження деталей...';
+        await planetLoader.present();
+
+        const response = await fetch(`${API_URL}/${id}`);
 
         if (!response.ok) {
             throw new Error(`HTTP error: ${response.status}`);
@@ -105,108 +111,146 @@ async function fetchPlanetDetails(id) {
 
         const data = await response.json();
 
-        console.log('Детальна інформація про планету:', data);
-
-        return data;
+        return mapPlanet(data);
 
     } catch (error) {
-        console.error('Помилка отримання деталей планети:', error);
+        console.error('Помилка отримання деталей:', error);
+
+        await showError(
+            'Не вдалося завантажити деталі планети'
+        );
+
         return null;
+
+    } finally {
+        await planetLoader.dismiss();
     }
 }
 
 async function showPlanet(index) {
-    const planet = displayedPlanets[index];
+    let planet = displayedPlanets[index];
 
-    if (planet.id) {
-        const details = await fetchPlanetDetails(planet.id);
+    if (!planet) return;
 
-      if (details) {
-    planet.name = details.name;
-    planet.image = details.imgSrc.img;
-    planet.description = details.description;
+    if (planet.id != null) {
+        const updatedPlanet =
+            await fetchPlanetDetails(planet.id);
 
-    planet.details = {
-        mass: details.basicDetails.mass,
-        volume: details.basicDetails.volume,
-        source: details.source,
-        wikiLink: details.wikiLink,
-        imageDescription: details.imgSrc.imgDescription
-    };
-}
+        if (updatedPlanet) {
+            planet = updatedPlanet;
+        }
     }
 
-    document.getElementById('homePage').classList.add('hidden');
-    document.getElementById('detailPage').classList.remove('hidden');
+    document.getElementById('homePage')
+        .classList.add('hidden');
 
-    document.getElementById('crumbPlanet').textContent = planet.name;
-    document.getElementById('detailImage').src = planet.image;
-    document.getElementById('detailImage').alt = planet.name;
-    document.getElementById('detailName').textContent = planet.name;
-    document.getElementById('detailDescription').textContent = planet.description;
+    document.getElementById('detailPage')
+        .classList.remove('hidden');
 
-    console.log('Дані планети для відображення:', planet);
-    const d = planet.details;
-    const sourceElement = document.getElementById('detailSource');
+    document.getElementById('crumbPlanet')
+        .textContent = planet.name;
+
+    document.getElementById('detailName')
+        .textContent = planet.name;
+
+    document.getElementById('detailDescription')
+        .textContent = planet.description;
+
+    const image = document.getElementById('detailImage');
+
+    image.src = planet.image || '';
+    image.alt = planet.name;
+    image.style.display = planet.image ? '' : 'none';
+
+    const d = planet.details || {};
+
+    const imageDescription = document.getElementById(
+        'detailImageDescription'
+    );
+
+    imageDescription.textContent = d.imageDescription || '';
+
+    imageDescription.style.display =
+        d.imageDescription ? '' : 'none';
+
+    const source = document.getElementById('detailSource');
+
+    source.replaceChildren();
+
     if (d.wikiLink) {
-    sourceElement.innerHTML =
-        `<a href="${d.wikiLink}" target="_blank">Джерело: ${d.source}</a>`;
-} else {
-    sourceElement.textContent = '';
+        const link = document.createElement('a');
+
+        link.href = d.wikiLink;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = `Джерело: ${d.source || d.wikiLink}`;
+
+        source.appendChild(link);
+
+    } else {
+        source.textContent = d.source || '';
+    }
+
+    source.style.display =
+        d.source || d.wikiLink ? '' : 'none';
+
+    const chips = document.getElementById('detailChips');
+
+    chips.replaceChildren();
+
+    function addChip(label, value, color) {
+        if (!value) return;
+
+        const chip = document.createElement('ion-chip');
+        chip.setAttribute('color', color);
+
+        const ionLabel = document.createElement('ion-label');
+
+        ionLabel.textContent = `${label}: ${value}`;
+
+        chip.appendChild(ionLabel);
+        chips.appendChild(chip);
+    }
+
+    addChip('Маса', d.mass, 'success');
+    addChip("Об'єм", d.volume, 'tertiary');
+
+    chips.style.display =
+        chips.childElementCount ? '' : 'none';
+
+    const accordionGroup =
+        document.querySelector('ion-accordion-group');
+
+    if (accordionGroup) {
+        accordionGroup.style.display = 'none';
+    }
 }
 
-   document.getElementById('detailChips').innerHTML = `
-    ${d.mass ? `
-        <ion-chip color="success">
-            <ion-label>Маса: ${d.mass}</ion-label>
-        </ion-chip>
-    ` : ''}
+const saveButton =
+    document.getElementById('savePlanetButton');
 
-    ${d.volume ? `
-        <ion-chip color="tertiary">
-            <ion-label>Об'єм: ${d.volume}</ion-label>
-        </ion-chip>
-    ` : ''}
-`   ;
-const atmosphereAccordion = document.querySelector(
-    'ion-accordion[value="atmosphere"]'
-);
+saveButton.addEventListener('click', async () => {
 
-const satellitesAccordion = document.querySelector(
-    'ion-accordion[value="satellites"]'
-);
+    const getValue = id =>
+        (document.getElementById(id).value || '').trim();
 
-const missionsAccordion = document.querySelector(
-    'ion-accordion[value="missions"]'
-);
+    const name = getValue('planetName');
+    const image = getValue('planetImage');
+    const description = getValue('planetDescription');
 
-atmosphereAccordion.style.display = d.atmosphere ? '' : 'none';
-satellitesAccordion.style.display = d.satellites ? '' : 'none';
-missionsAccordion.style.display = d.missions?.length ? '' : 'none';
+    const mass = getValue('planetMass');
+    const volume = getValue('planetVolume');
+    const source = getValue('planetSource');
+    const wikiLink = getValue('planetWikiLink');
 
-document.getElementById('detailAtmosphere').textContent = d.atmosphere || '';
-document.getElementById('detailSatellites').textContent = d.satellites || '';
-document.getElementById('detailMissions').textContent =
-    d.missions?.join(', ') || '';
-}
+    const imageDescription =
+        getValue('planetImageDescription');
 
-const saveButton = document.getElementById('savePlanetButton');
+    if (!name || !image || !description) {
+        await showError(
+            'Заповніть назву, зображення та опис планети!'
+        );
 
-saveButton.addEventListener('click', () => {
-
-    const name = document.getElementById('planetName').value;
-    const image = document.getElementById('planetImage').value;
-    const description = document.getElementById('planetDescription').value;
-
-    const temperature = document.getElementById('planetTemperature').value;
-    const mass = document.getElementById('planetMass').value;
-    const atmosphere = document.getElementById('planetAtmosphere').value;
-
-    const satellites = document.getElementById('planetSatellites').value;
-    const missions = document.getElementById('planetMissions').value;
-
-    if (!name.trim() || !image.trim() || !description.trim()) {
-        alert('Заповніть назву, зображення та опис планети!');
         return;
     }
 
@@ -216,23 +260,32 @@ saveButton.addEventListener('click', () => {
         description: description,
 
         details: {
-            temperature: temperature,
             mass: mass,
-            distance: 'Невідомо',
-            discovery: 'Невідомо',
-            atmosphere: atmosphere,
-            satellites: satellites,
-            missions: missions.split(',').map(item => item.trim())
+            volume: volume,
+            source: source,
+            wikiLink: wikiLink,
+            imageDescription: imageDescription
         }
     };
+
     planets.push(newPlanet);
-localStorage.setItem('planets', JSON.stringify(planets));
 
-displayedPlanets = [...apiPlanets, ...planets];
+    localStorage.setItem(
+        'planets',
+        JSON.stringify(planets)
+    );
 
-renderPlanets();
-    modal.dismiss();
+    displayedPlanets = [...apiPlanets, ...planets];
 
+    renderPlanets();
+
+    document.querySelectorAll(
+        '#addPlanetModal ion-input, #addPlanetModal ion-textarea'
+    ).forEach(field => {
+        field.value = '';
+    });
+
+    await modal.dismiss();
 });
 
 const sortSelect = document.getElementById('sortSelect');
@@ -259,12 +312,11 @@ sortSelect.addEventListener('ionChange', (event) => {
 const planetLoader = document.getElementById('planetLoader');
 
 async function fetchPlanetsData() {
-    const url = 'https://university-api-alpha.vercel.app/api/planets';
-
     try {
+        planetLoader.message = 'Завантаження планет...';
         await planetLoader.present();
 
-        const response = await fetch(url);
+        const response = await fetch(API_URL);
 
         if (!response.ok) {
             throw new Error(`HTTP error: ${response.status}`);
@@ -272,26 +324,19 @@ async function fetchPlanetsData() {
 
         const data = await response.json();
 
-        apiPlanets = data.map(planet => ({
-         id: planet.id,
-         name: planet.name,
-         image: planet.imgSrc.img,
-            description: planet.description,
-           details: {
-                 mass: planet.basicDetails.mass,
-                 volume: planet.basicDetails.volume,
-                 source: planet.source,
-                 wikiLink: planet.wikiLink,
-                 imageDescription: planet.imgSrc.imgDescription
-}
-        }));
+        apiPlanets = data.map(mapPlanet);
 
         displayedPlanets = [...apiPlanets, ...planets];
 
         renderPlanets();
 
     } catch (error) {
-        console.error('Помилка при отриманні даних:', error);
+        console.error('Помилка отримання планет:', error);
+
+        displayedPlanets = [...apiPlanets, ...planets];
+        renderPlanets();
+
+        await showError('Не вдалося завантажити дані');
 
     } finally {
         await planetLoader.dismiss();
@@ -299,3 +344,28 @@ async function fetchPlanetsData() {
 }
 
 fetchPlanetsData();
+
+async function showError(message) {
+    const toast = document.getElementById('errorToast');
+
+    toast.message = message;
+    await toast.present();
+}
+
+function mapPlanet(planet) {
+    return {
+        id: planet.id,
+        name: planet.name,
+        image: planet.imgSrc?.img || '',
+        description: planet.description || '',
+
+        details: {
+            mass: planet.basicDetails?.mass || '',
+            volume: planet.basicDetails?.volume || '',
+            source: planet.source || '',
+            wikiLink: planet.wikiLink || '',
+            imageDescription:
+                planet.imgSrc?.imgDescription || ''
+        }
+    };
+}

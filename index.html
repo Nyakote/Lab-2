@@ -17,16 +17,26 @@
 <body>
 
     <ion-app>
+
         <ion-loading
              id="planetLoader"
              message="Завантаження планет..."
              spinner="crescent">
         </ion-loading>
+
+        <ion-toast
+             id="errorToast"
+             duration="3000"
+             color="danger"
+             position="bottom">
+        </ion-toast>
+
         <ion-header>
             <ion-toolbar color="primary">
                 <ion-title>Планети Сонячної системи</ion-title>
             </ion-toolbar>
         </ion-header>
+
         <ion-content>
 
    
@@ -66,6 +76,7 @@
             <ion-row>
                 <ion-col size="12" size-md="5">
                     <img id="detailImage" src="" alt="">
+                    <p id="detailImageDescription"></p>
                 </ion-col>
 
                 <ion-col size="12" size-md="7">
@@ -127,38 +138,62 @@
 
     <ion-content class="ion-padding">
         <ion-list>
-            <ion-item>
-                <ion-input id="planetName" label="Назва планети" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetName"
+            label="Назва планети"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetImage" label="URL зображення" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetImage"
+            label="URL зображення"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-textarea id="planetDescription" label="Опис" label-placement="stacked"></ion-textarea>
-            </ion-item>
+    <ion-item>
+        <ion-textarea id="planetDescription"
+            label="Опис"
+            label-placement="stacked">
+        </ion-textarea>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetTemperature" label="Температура" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetMass"
+            label="Маса"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetMass" label="Маса" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetVolume"
+            label="Об'єм"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetAtmosphere" label="Атмосфера" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetSource"
+            label="Джерело"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetSatellites" label="Супутники (через кому)" label-placement="stacked"></ion-input>
-            </ion-item>
+    <ion-item>
+        <ion-input id="planetWikiLink"
+            label="Посилання на джерело"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
 
-            <ion-item>
-                <ion-input id="planetMissions" label="Місії (через кому)" label-placement="stacked"></ion-input>
-            </ion-item>
-        </ion-list>
+    <ion-item>
+        <ion-input id="planetImageDescription"
+            label="Опис зображення"
+            label-placement="stacked">
+        </ion-input>
+    </ion-item>
+</ion-list>
 
         <ion-button id="savePlanetButton" expand="block">
             Додати планету
